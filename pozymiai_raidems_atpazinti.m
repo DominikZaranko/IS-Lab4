@@ -9,19 +9,19 @@ function pozymiai = pozymiai_raidems_atpazinti(pavadinimas, pvz_eiluciu_sk)
 % Vaizdo su pavyzdþiais nuskaitymas | Read image with written symbols
 V = imread(pavadinimas);
 figure(12), imshow(V)
-%% Raidþiø iðkirpimas ir sudëliojimas á kintamojo 'objektai' celes |
-%% Perform segmentation of the symbols and write into cell variable 
-% RGB image is converted to grayscale
+
 V_pustonis = rgb2gray(V);
-% vaizdo keitimo dvejetainiu slenkstinës reikðmës paieðka
-% a threshold value is calculated for binary image conversion
-slenkstis = graythresh(V_pustonis);
-% pustonio vaizdo keitimas dvejetainiu
-% a grayscale image is converte to binary image
-V_dvejetainis = im2bw(V_pustonis,slenkstis);
-% rezultato atvaizdavimas
-% show the resulting image
+
+% Adaptive threshold works better for nonuniform background
+V_dvejetainis = imbinarize(V_pustonis, 'adaptive', ...
+    'ForegroundPolarity', 'dark', 'Sensitivity', 0.4);
+
+% Remove tiny specks
+V_dvejetainis = bwareaopen(V_dvejetainis, 20);
+
 figure(1), imshow(V_dvejetainis)
+
+
 % vaizde esanèiø objektø kontûrø paieðka
 % search for the contour of each object
 V_konturais = edge(uint8(V_dvejetainis));
@@ -30,7 +30,7 @@ V_konturais = edge(uint8(V_dvejetainis));
 figure(2),imshow(V_konturais)
 % objektø kontûrø uþpildymas 
 % fill the contours
-se = strel('square',7); % struktûrinis elementas uþpildymui
+se = strel('square',11); % struktûrinis elementas uþpildymui
 V_uzpildyti = imdilate(V_konturais, se); 
 % rezultato atvaizdavimas
 % show the result
@@ -44,6 +44,7 @@ figure(4),imshow(V_vientisi)
 % vientisø objektø dvejetainiame vaizde numeravimas
 % set labels to binary image objects
 [O_suzymeti Skaicius] = bwlabel(V_vientisi);
+fprintf('Skaicius = %d\n', Skaicius);
 % apskaièiuojami objektø dvejetainiame vaizde poþymiai
 % calculate features for each symbol
 O_pozymiai = regionprops(O_suzymeti);
@@ -67,12 +68,20 @@ O_centras(:,3) = 1:Skaicius;
 % arrange objects according to the column number
 O_centras = sortrows(O_centras,2);
 % rûðiojama atsiþvelgiant á pavyzdþiø eiluèiø ir raidþiø skaièiø
-% sort accordign to the number of rows and number of symbols in the row
-raidziu_sk = Skaicius/pvz_eiluciu_sk;
-for k = 1:pvz_eiluciu_sk
-    O_centras((k-1)*raidziu_sk+1:k*raidziu_sk,:) = ...
-        sortrows(O_centras((k-1)*raidziu_sk+1:k*raidziu_sk,:),3);
+% sort according to the number of rows and number of symbols in the row
+if mod(Skaicius, pvz_eiluciu_sk) ~= 0
+    error('Skaicius must be divisible by pvz_eiluciu_sk.');
 end
+
+raidziu_sk = Skaicius / pvz_eiluciu_sk;
+raidziu_sk = round(raidziu_sk);
+
+for k = 1:pvz_eiluciu_sk
+    idx1 = (k - 1) * raidziu_sk + 1;
+    idx2 = k * raidziu_sk;
+    O_centras(idx1:idx2, :) = sortrows(O_centras(idx1:idx2, :), 3);
+end
+
 % ið dvejetainio vaizdo pagal objektø ribas iðkerpami vaizdo fragmentai
 % cut the symbol from initial image according to the bounding box estimated in binary image
 for k = 1:Skaicius
