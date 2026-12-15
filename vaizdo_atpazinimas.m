@@ -154,7 +154,7 @@ fprintf('%d/%d\n', sum(atsakymas==ground_truth), numel(ground_truth));
 
 %% Additional task: MLP
 letters = 'ABCDEFGHIKJ';
-netm = feedforwardnet(20);
+netm = feedforwardnet(8);
 netm.trainParam.showWindow = false;
 netm = train(netm, P, T);
 [~, bm] = max(netm(P2), [], 1);
