@@ -25,13 +25,15 @@ Pval = P(:,valCols);
 Tval = T(:,valCols);
 
 spreads = [0.5 1 2 3 5];
-maxNeurons = [13 25 50 100];
+maxNeurons = [8 13];
 
 bestErr = inf;
 tinklas = [];
 
-for s = spreads
-    for mn = maxNeurons
+for si = 1:numel(spreads)
+    s = spreads(si);
+    for mi = 1:numel(maxNeurons)
+        mn = maxNeurons(mi);
         net = newrb(Ptrain, Ttrain, 0, s, mn, 25);
         Yval = net(Pval);
 
@@ -39,6 +41,7 @@ for s = spreads
         [~, truth] = max(Tval, [], 1);
 
         err = mean(pred ~= truth);
+        fprintf('spread=%.1f neurons=%d val_err=%.3f\n', s, mn, err);
 
         if err < bestErr
             bestErr = err;
@@ -98,7 +101,7 @@ disp(atsakymas)
 %% Extract features of the test image
 pavadinimas = 'test.png';
 pozymiai_patikrai = pozymiai_raidems_atpazinti(pavadinimas, 4);
-ground_truth = 'DEFHKIJJKCABCDEFGHIK'
+ground_truth = 'DEFHKIJJKCABCDEFGHIK';
 
 % Raidþiø atpaþinimas
 % Perform letter/symbol recognition
@@ -147,3 +150,12 @@ end
 % disp(atsakymas)
 figure(8), text(0.1,0.5,atsakymas,'FontSize',38), axis off
 atsakymas
+fprintf('%d/%d\n', sum(atsakymas==ground_truth), numel(ground_truth));
+
+%% Additional task: MLP
+letters = 'ABCDEFGHIKJ';
+netm = feedforwardnet(20);
+netm.trainParam.showWindow = false;
+netm = train(netm, P, T);
+[~, bm] = max(netm(P2), [], 1);
+fprintf('MLP: %s (%d/%d)\n', letters(bm), sum(letters(bm)==ground_truth), numel(ground_truth));
